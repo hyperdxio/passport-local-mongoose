@@ -590,6 +590,17 @@ describe('passportLocalMongoose', function () {
       expect(error.message).to.equal('Password or username is incorrect');
     });
 
+    it('should reject the password when the stored hash has a different length', async () => {
+      const user = new DefaultUser();
+
+      await user.setPassword('password');
+      user.set('hash', user.get('hash').slice(0, 64));
+      const { user: authenticatedUser, error } = await user.authenticate('password');
+
+      expect(authenticatedUser).to.be.false;
+      expect(error).to.be.instanceof(errors.IncorrectPasswordError);
+    });
+
     it('should supply message when limiting attempts and authenticating too soon', async () => {
       const UserSchema = new Schema({});
       UserSchema.plugin(passportLocalMongoose, {
